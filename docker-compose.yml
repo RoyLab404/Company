@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: company-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-company_db}
+      POSTGRES_USER: ${POSTGRES_USER:-company_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-company_secret}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-company_admin} -d ${POSTGRES_DB:-company_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    container_name: company-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-company_db}
+      DB_ADMIN_USER: ${POSTGRES_USER:-company_admin}
+      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD:-company_secret}
+      APP_DB_USER: ${APP_DB_USER:-company_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-company_app_secret}
+      JWT_SECRET: ${JWT_SECRET:-Y29tcGFueS1kYXNoYm9hcmQtc2VjcmV0LWtleS1mb3ItaG1hYy1zaGEyNTYtMjAyNi1kZXY=}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: company-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  postgres_data:

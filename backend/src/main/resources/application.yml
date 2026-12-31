@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: company-dashboard
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:company_db}
+    username: ${APP_DB_USER:company_app}
+    password: ${APP_DB_PASSWORD:company_app_secret}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+    user: ${DB_ADMIN_USER:company_admin}
+    password: ${DB_ADMIN_PASSWORD:company_secret}
+    locations: classpath:db/migration
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:Y29tcGFueS1kYXNoYm9hcmQtc2VjcmV0LWtleS1mb3ItaG1hYy1zaGEyNTYtMjAyNi1kZXY=}
+    expiration-ms: ${JWT_EXPIRATION_MS:3600000}
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
